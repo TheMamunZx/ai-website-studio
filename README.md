@@ -10,8 +10,10 @@
 [![Internal Modules](https://img.shields.io/badge/Modules-10-F95C2F?style=flat-square)](#internal-specialist-modules)
 [![Claude Code](https://img.shields.io/badge/Claude-Code-F95C2F?style=flat-square)](#claude-code-installation)
 [![OpenCode](https://img.shields.io/badge/Open-Code-F95C2F?style=flat-square)](#opencode-installation)
+[![CI](https://github.com/TheMamunZx/ai-website-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/TheMamunZx/ai-website-studio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F95C2F?style=flat-square)](./LICENSE)
 
-[Quick Start](#quick-start) • [Architecture](#master-skill-architecture) • [Workflow](#website-development-workflow) • [Installation](#claude-code-installation) • [Documentation](#documentation-and-resources)
+[Quick Start](#quick-start) • [Example](#example-walkthrough) • [Architecture](#master-skill-architecture) • [Workflow](#website-development-workflow) • [Installation](#claude-code-installation) • [Documentation](#documentation-and-resources)
 
 </div>
 
@@ -213,23 +215,82 @@ Critique happens during development, not as final decoration pass.
 
 ### Project-Local Installation
 
-Copy the master skill directory into your target project:
+Copy the master skill directory into your target project. Run these from the target project root.
+
+**macOS / Linux (bash)**
 
 ```bash
-# Create skills directory if not exists
-mkdir -p .claude/skills
-
-# Copy AI Website Studio
-cp -r /path/to/ai-website-studio/.claude/skills/ai-website-studio .claude/skills/
+SRC=/path/to/ai-website-studio
+mkdir -p .claude/skills .agents/skills
+cp -r "$SRC/.claude/skills/ai-website-studio" .claude/skills/
+cp -r "$SRC/.agents/skills/ai-website-studio" .agents/skills/
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+$src = "C:\path\to\ai-website-studio"
+New-Item -ItemType Directory -Force .claude\skills, .agents\skills | Out-Null
+Copy-Item -Recurse -Force "$src\.claude\skills\ai-website-studio" ".claude\skills\"
+Copy-Item -Recurse -Force "$src\.agents\skills\ai-website-studio" ".agents\skills\"
+```
+
+`.claude/` is used by Claude Code; `.agents/` is the portable mirror used by other agent runners. Keep the two copies identical.
 
 ### Verify Installation
 
+**macOS / Linux**
+
 ```bash
-# Check skill structure
 ls .claude/skills/ai-website-studio/
 # Expected: SKILL.md, references/, scripts/, templates/, assets/
+diff -r .claude/skills/ai-website-studio .agents/skills/ai-website-studio && echo "mirrors match"
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+Get-ChildItem .claude\skills\ai-website-studio
+# Expected: SKILL.md, references, scripts, templates, assets
+Compare-Object (Get-ChildItem -Recurse -File .claude\skills\ai-website-studio) `
+               (Get-ChildItem -Recurse -File .agents\skills\ai-website-studio)
+# No output means the mirrors match.
+```
+
+---
+
+## Example Walkthrough
+
+**Prompt**
+
+> Build a responsive admin dashboard for a small SaaS: email/password login with an admin role, a customers table with search and pagination, and a REST API backed by PostgreSQL. Use the stack already in this repository.
+
+**Internal modules loaded**
+
+| Module | Why it is needed |
+|--------|------------------|
+| `ui-ux-engineer` | Dashboard information architecture and table interactions |
+| `frontend-engineer` | Layout, responsive table, form and loading/empty/error states |
+| `authentication-engineer` | Login, session handling, admin role checks |
+| `api-engineer` | REST routes, request validation, response shapes |
+| `backend-engineer` | Server logic and authorization rules |
+| `database-engineer` | Customer schema, indexes, migration |
+| `human-centered-product-design` | Visual system and design tokens |
+| `design-quality-critic` | Hierarchy, spacing, and consistency review |
+| `product-experience-engineer` | Accessibility, edge cases, final polish |
+
+**Expected deliverables**
+
+- Working login flow with protected admin routes and role-based access
+- Customers page with search, pagination, and complete UI states
+- Documented REST endpoints, a schema migration, and `.env.example`
+- Tests for authentication and the customers endpoint
+
+**Verification**
+
+- Run the project's test and build commands; both must pass
+- Manually check: valid login, invalid credentials, empty customer list, failed request
+- Confirm no secrets are committed and the setup steps work from a clean checkout
 
 ---
 
@@ -575,42 +636,63 @@ project/
 
 ```text
 ai-website-studio/
-├── .claude/skills/ai-website-studio/
+├── .claude/skills/ai-website-studio/   # Skill entry point for Claude Code
 │   ├── SKILL.md                    # Master skill definition
-│   └── references/                 # Internal specialist modules
-│       ├── INDEX.md
-│       ├── frontend-engineer.md
-│       ├── backend-engineer.md
-│       ├── fullstack-engineer.md
-│       ├── api-engineer.md
-│       ├── database-engineer.md
-│       ├── authentication-engineer.md
-│       ├── ui-ux-engineer.md
-│       ├── human-centered-product-design.md
-│       ├── design-quality-critic.md
-│       └── product-experience-engineer.md
+│   ├── references/                 # Internal specialist modules
+│   │   ├── INDEX.md
+│   │   ├── frontend-engineer.md
+│   │   ├── backend-engineer.md
+│   │   ├── fullstack-engineer.md
+│   │   ├── api-engineer.md
+│   │   ├── database-engineer.md
+│   │   ├── authentication-engineer.md
+│   │   ├── ui-ux-engineer.md
+│   │   ├── human-centered-product-design.md
+│   │   ├── design-quality-critic.md
+│   │   └── product-experience-engineer.md
+│   ├── scripts/                    # Skill-local helpers
+│   ├── templates/                  # Brief, report, decision log
+│   └── assets/
+├── .agents/skills/ai-website-studio/   # Byte-for-byte mirror
+├── .github/workflows/ci.yml         # Validation + test CI
 ├── assets/                         # Banner, media
-├── scripts/                        # Validation tools
+├── docs/                           # Supplementary documentation
+│   └── CONSOLIDATION_MAP.md
+├── scripts/                        # validate_pack.py, new_project.py
+├── tests/                          # unittest suite
+│   └── test_pack.py
 ├── AGENTS.md                       # Agent operating guide
+├── CHANGELOG.md
+├── LICENSE                         # MIT
 ├── skill-manifest.json             # Module registry
 └── README.md                       # This documentation
 ```
 
 ### Validation
 
+Run from the repository root:
+
 ```bash
+# macOS / Linux
 python scripts/validate_pack.py
+python -m unittest discover -s tests -v
 ```
 
-Checks master skill, reference files, frontmatter, link integrity, secret detection.
+```powershell
+# Windows
+py scripts/validate_pack.py
+py -m unittest discover -s tests -v
+```
+
+`validate_pack.py` checks the master skill, the 10 reference files, SKILL.md frontmatter, required folders, exactly one discoverable skill, byte-for-byte parity between `.agents` and `.claude`, and known credential patterns. The `unittest` suite covers the validator's failure modes and the `new_project.py` scaffolder.
 
 ### Contributing
 
-**Keep master skill as sole discoverable entry point.** Add specialist knowledge as internal references. Update manifest when modules change.
+**Keep master skill as sole discoverable entry point.** Add specialist knowledge as internal references. Update manifest when modules change, and run both validation commands before opening a pull request.
 
 ### Module Updates
 
-Edit reference files in `.claude/skills/ai-website-studio/references/`. Master skill loads them dynamically.
+Edit reference files in `.claude/skills/ai-website-studio/references/`, then copy the change to `.agents/skills/ai-website-studio/references/` so the mirrors stay identical. `scripts/validate_pack.py` fails if they drift.
 
 ### Safety and Service Requirements
 
@@ -630,7 +712,7 @@ This repository contains agent instructions, reference playbooks, templates, hel
 
 ## License and Legal
 
-**Copyright:** TheMamunZx
+**License:** [MIT](./LICENSE) © 2026 TheMamunZx
 
 **Dependencies:** Respect licenses of frameworks, libraries, services used in generated projects.
 
@@ -644,7 +726,7 @@ This repository contains agent instructions, reference playbooks, templates, hel
 
 **Version:** 1.0.0  
 **Status:** Active Development  
-**Last Updated:** 2026-11-05  
+**Last Updated:** 2026-12-19  
 **Maintainer:** TheMamunZx
 
 ---

@@ -2,6 +2,12 @@
 """Create a small workspace scaffold for AI Website Studio."""
 from pathlib import Path
 import argparse
+import sys
+
+# Keep output readable on Windows consoles that default to cp1252.
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
 
 def main():
     p=argparse.ArgumentParser()
